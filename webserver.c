@@ -156,6 +156,11 @@ int main(void) {
       fprintf(stderr, "parse_request: parsing failed\n");
     } else {
       printf("parsed message contents:\n%s\n", message);
+      // piping message into the 'wl-copy' cli command
+      FILE* clipboardfd = popen("wl-copy", "w");
+      write(fileno(clipboardfd), message, strlen(message));
+      pclose(clipboardfd);
+
     }
     close(conn_socket);
   }
