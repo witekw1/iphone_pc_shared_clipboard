@@ -114,8 +114,10 @@ int parse_request(char *req, char *parsed) {
 }
 
 void send_minimal_response(int *sockfd) {
-  const char* response = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n";
-  send(*sockfd, response, strlen(response), 0);
+  const char* response = "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n";
+  if(send(*sockfd, response, strlen(response), 0) == -1) {
+    fprintf(stderr, "send: %s\n", strerror(errno));
+  }
 }
 
 int main(void) {
@@ -154,15 +156,14 @@ int main(void) {
     }
     if (parse_request(buffer, message) != 0) {
       fprintf(stderr, "parse_request: parsing failed\n");
+      close(conn_socket);
     } else {
-      printf("parsed message contents:\n%s\n", message);
       // piping message into the 'wl-copy' cli command
-      FILE* clipboardfd = popen("wl-copy", "w");
-      write(fileno(clipboardfd), message, strlen(message));
+      FILE* clipboardfd = popen("wl-copy > /dev/null 2>&1", "w");
+      close(conn_socket);
+      fwrite(message, strlen(message), 1, clipboardfd);
       pclose(clipboardfd);
-
     }
-    close(conn_socket);
   }
   close(socketfd);
   return 0;
